@@ -1,0 +1,274 @@
+% Rapport technique - Plateforme d'échange étudiant (JEE)
+% NB: Ce rapport est rédigé en français et organisé pour rester < 40 pages.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{multicol}
+\usepackage{caption}
+\usepackage{longtable}
+\usepackage{booktabs}
+
+\geometry{margin=2.5cm}
+\setlist{nosep}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue
+}
+
+\title{Plateforme d'échange étudiant \\ Rapport Technique et Fonctionnel}
+\author{Projet JEE - Servlets/JSP, Hibernate}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Ce document présente une synthèse fonctionnelle et technique de la plateforme d'échange étudiant développée en Java EE (Servlets/JSP) avec Hibernate pour la persistance. On y décrit les besoins, l'architecture, les principaux cas d'utilisation, la modélisation UML (avec emplacements réservés pour les diagrammes), la configuration technique (dont Hibernate), ainsi que les mécanismes d'authentification et les considérations de déploiement.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+La plateforme permet à des étudiants de publier, consulter, modifier et supprimer des \textit{produits} ou des \textit{annonces} (ventes, dons, objets perdus/trouvés). L'application est réalisée en Java avec une architecture Web classique : Servlets contrôlent le flux, JSP rendent les vues, et Hibernate/JPA gère l'accès aux données relationnelles.
+
+\paragraph{Périmètre}
+Le périmètre couvre notamment: gestion des comptes étudiants, authentification, gestion des produits et des dons, objets perdus/trouvés, et navigation/liste/détails. La gestion d'images a été retirée dans la version actuelle.
+
+\section{Besoins fonctionnels}
+\subsection{Acteurs}
+\begin{itemize}
+  \item Utilisateur non authentifié (Visiteur) : parcourt le catalogue, voit les détails publics, s'authentifie/s'inscrit.
+  \item Étudiant authentifié : crée/édite/supprime ses produits, consulte ses annonces, contacte des vendeurs.
+  \item Administrateur (selon périmètre) : supervision globale (facultatif).
+\end{itemize}
+
+\subsection{Fonctionnalités principales}
+\begin{itemize}
+  \item Authentification (connexion/déconnexion) et inscription.
+  \item Parcours des listes: produits, dons, objets perdus/trouvés; recherche/filtrage basique.
+  \item Gestion des produits: création, modification, suppression, consultation détaillée.
+  \item Gestion des dons et des objets perdus/trouvés (similaire produits).
+  \item Contact du vendeur (ex.: affichage du téléphone, lien WhatsApp).
+\end{itemize}
+
+\subsection{Règles et contraintes}
+\begin{itemize}
+  \item Un étudiant ne peut modifier/supprimer que ses propres produits.
+  \item Les champs obligatoires (nom, prix, etc.) sont validés côté serveur.
+  \item Les prix doivent être strictement positifs.
+\end{itemize}
+
+\section{Besoins techniques}
+\begin{itemize}
+  \item Java 17+ (selon configuration du projet Maven).
+  \item Conteneur de servlets (Tomcat/SmartTomcat).
+  \item Base de données MySQL (configuration \texttt{hibernate.cfg.xml}).
+  \item Framework ORM: Hibernate/JPA.
+  \item Vues: JSP + Bootstrap pour le style (CDN).
+\end{itemize}
+
+\section{Modélisation UML}
+\subsection{Diagramme de cas d'utilisation}
+Emplacement pour l'image du diagramme (à compléter lors de la rédaction finale) :
+
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering
+Insérer le diagramme des cas d'utilisation ici.\\[1ex]
+\includegraphics[width=0.8\linewidth]{figures/usecases.pdf}}}
+\end{center}
+
+\subsection{Diagramme de classes principal}
+Emplacement pour l'image du diagramme (à compléter) :
+
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering
+Insérer le diagramme de classes ici.\\[1ex]
+\includegraphics[width=0.8\linewidth]{figures/classes.pdf}}}
+\end{center}
+
+\paragraph{Entités clés (synthèse)}
+\begin{itemize}
+  \item \textbf{Student} : id, name, filiere, phone, etc.
+  \item \textbf{Product} : id, name, description, price, owner (\texttt{@ManyToOne} vers \texttt{Student}).
+  \item \textbf{Donation}, \textbf{LostAndFound} : entités analogues pour dons et objets.
+\end{itemize}
+
+\section{Architecture logicielle}
+\subsection{Vue d'ensemble (couches)}
+\begin{itemize}
+  \item \textbf{Web (Présentation)} : JSP (rendu), Bootstrap (UI), formulaires HTML.
+  \item \textbf{Contrôleur} : Servlets (\texttt{com.example.web.servlets.*}) orchestrent le flux et la navigation.
+  \item \textbf{Service} : \texttt{com.example.service.*} encapsule la logique applicative et gère les transactions.
+  \item \textbf{Accès données} : DAOs Hibernate (\texttt{com.example.dao.*}) pour les requêtes HQL et la persistance.
+  \item \textbf{Domaine} : \texttt{com.example.model.*} entités JPA/Hibernate.
+\end{itemize}
+
+\subsection{Organisation des packages}
+\begin{itemize}
+  \item \texttt{com.example.web.servlets} : \texttt{ProductServlet}, \texttt{DonationServlet}, \texttt{LostAndFoundServlet}, \texttt{AuthServlet}, etc.
+  \item \texttt{com.example.service} : \texttt{ProductService}, \texttt{DonationService}, etc.
+  \item \texttt{com.example.dao} : \texttt{ProductDao}, \texttt{StudentDao}, etc.
+  \item \texttt{com.example.model} : \texttt{Product}, \texttt{Student}, \texttt{Donation}, \texttt{LostAndFound}.
+  \item \texttt{com.example.util} : \texttt{HibernateUtil}.
+\end{itemize}
+
+\subsection{Cycle de requête typique}
+\begin{enumerate}
+  \item Le client appelle une URL (\texttt{/products}, \texttt{/donations}, \ldots).
+  \item La Servlet parse le \texttt{pathInfo} et délègue au service.
+  \item Le service ouvre une session Hibernate, lance une transaction si nécessaire, invoque le DAO.
+  \item Le DAO exécute des requêtes HQL et retourne des entités.
+  \item La Servlet pose les données dans les attributs de requête et fait un \texttt{forward} vers une JSP.
+  \item La JSP rend le HTML.
+\end{enumerate}
+
+\section{Frameworks et bibliothèques}
+\subsection{Hibernate / JPA}
+Hibernate gère le mapping objet-relationnel. Les entités sont annotées avec JPA (\texttt{@Entity}, \texttt{@Table}, \texttt{@Id}, \texttt{@ManyToOne}, \ldots). Exemple d'entité \texttt{Product} (extrait simplifié) :
+
+\begin{verbatim}
+@Entity
+@Table(name = "products")
+public class Product {
+  @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+  @Column(nullable = false)
+  private String name;
+  @Column(length = 1000)
+  private String description;
+  @Column(nullable = false)
+  private double price;
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "student_id", nullable = false)
+  private Student owner;
+  // getters/setters
+}
+\end{verbatim}
+
+\subsection{Configuration Hibernate}
+Le fichier \texttt{src/main/resources/hibernate.cfg.xml} configure la connexion à MySQL, la stratégie \texttt{hbm2ddl.auto=update}, et déclare les entités. Exemple (extrait) :
+
+\begin{verbatim}
+<property name="hibernate.connection.url">
+  jdbc:mysql://localhost:3306/student_platform?useSSL=false&serverTimezone=UTC
+</property>
+<mapping class="com.example.model.Student"/>
+<mapping class="com.example.model.Product"/>
+<mapping class="com.example.model.Donation"/>
+<mapping class="com.example.model.LostAndFound"/>
+\end{verbatim}
+
+La classe \texttt{HibernateUtil} centralise la création du \texttt{SessionFactory}.
+
+\subsection{Servlets/JSP et Bootstrap}
+Les Servlets gèrent la logique de contrôleur (routing, validation, sécurité d'accès). Les JSP construisent le HTML avec des fragments Bootstrap (CDN) pour la mise en forme.
+
+\section{Requêtes et persistance}
+\subsection{DAO et HQL}
+Les DAO encapsulent le HQL. Par exemple dans \texttt{ProductDao} :
+
+\begin{verbatim}
+SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.owner
+SELECT p FROM Product p LEFT JOIN FETCH p.owner WHERE p.id = :id
+SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.owner WHERE p.owner = :owner
+\end{verbatim}
+
+Ces requêtes chargent l'entité et son propriétaire en limitant les problèmes de lazy loading.
+
+\subsection{Transactions (services)}
+Les méthodes de \texttt{ProductService} ouvrent une session, débutent une transaction pour les écritures (save/update/delete), appellent le DAO, puis committent/rollback en cas d'erreur.
+
+\section{Authentification}
+L'authentification s'appuie sur une Servlet dédiée (\texttt{AuthServlet}) et la session HTTP :
+\begin{enumerate}
+  \item Le formulaire de connexion envoie \texttt{email}/\texttt{mot de passe}.
+  \item La Servlet vérifie les identifiants (via \texttt{StudentDao} et la base).
+  \item En cas de succès, l'objet \texttt{Student} est stocké en session (\texttt{session.setAttribute("user", student")}).
+  \item Les zones protégées (édition/suppression) vérifient la présence de l'utilisateur en session, et la propriété de la ressource.
+  \item La déconnexion invalide la session.
+\end{enumerate}
+
+\paragraph{Contrôles d'accès typiques}
+\begin{itemize}
+  \item Avant édition/suppression d'un \texttt{Product}: vérifier que \texttt{currentUser.getId().equals(product.getOwner().getId())}.
+  \item Redirection vers \texttt{/login.jsp} si l'utilisateur n'est pas connecté.
+\end{itemize}
+
+\section{Cas d'utilisation (détails)}
+\subsection{UC1: Consulter la liste des produits}
+Objectif: Parcourir les produits, filtrer par propriétaire, rechercher par mot clé.\\
+Scénario nominal: l'utilisateur ouvre \texttt{/products}, la Servlet charge la liste depuis \texttt{ProductService} et la JSP affiche la liste avec pagination/simplifiée.\\
+
+\subsection{UC2: Consulter un produit}
+Objectif: Voir les détails d'un produit.\\
+Scénario: \texttt{/products/\{id\}}; affichage nom, description, prix, informations du vendeur.
+
+\subsection{UC3: Créer/Modifier/Supprimer un produit}
+Objectif: Gérer ses propres produits.\\
+Contraintes: connexion requise; validations serveur; contrôle de propriété.
+
+\subsection{UML de séquence (placeholders)}
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering
+Insérer un diagramme de séquence ``Ajouter un produit''.\\[1ex]
+\includegraphics[width=0.8\linewidth]{figures/sequence-add-product.pdf}}}
+\end{center}
+
+\section{Ergonomie et interfaces (JSP)}
+Les pages JSP (ex.: \texttt{products.jsp}, \texttt{productDetails.jsp}, \texttt{productForm.jsp}) structurent les écrans: navigation Bootstrap, formulaires validés côté serveur, messages d'erreur/succès, et actions contextualisées selon l'état de session.
+
+\section{Déploiement et exécution}
+\subsection{Prérequis}
+\begin{itemize}
+  \item JDK et Maven installés.
+  \item Base MySQL accessible avec les identifiants configurés.
+  \item Tomcat (ou SmartTomcat via IDE).
+\end{itemize}
+
+\subsection{Étapes de déploiement (type)}
+\begin{enumerate}
+  \item Configurer \texttt{hibernate.cfg.xml} (URL, utilisateur, mot de passe).
+  \item \texttt{mvn clean package}.
+  \item Déployer le WAR sur Tomcat.
+  \item Accéder à la racine de l'application (ex.: \texttt{/projet\_jee}).
+\end{enumerate}
+
+\section{Sécurité et bonnes pratiques}
+\begin{itemize}
+  \item Valider systématiquement les entrées (serveur).
+  \item Ne pas exposer d'informations sensibles dans les erreurs utilisateurs.
+  \item Limiter les actions selon le rôle/propriété (vérification en Servlet).
+  \item Configurer correctement la source de données et limiter les droits SQL.
+\end{itemize}
+
+\section{Tests et validation}
+\begin{itemize}
+  \item Tests manuels des flux critiques: authentification, CRUD produits, navigation.
+  \item Vérification des scenarii d'erreur: identifiants invalides, accès non autorisés, champs manquants.
+  \item Observation des logs Hibernate/Serveur pour anomalies.
+\end{itemize}
+
+\section{Conclusion}
+Le projet illustre une architecture Web JEE classique fondée sur Servlets/JSP et Hibernate, avec une séparation claire des responsabilités (web, service, DAO, domaine). Les besoins fonctionnels clés sont couverts, l'authentification est gérée par session, et la persistance est assurée par des entités JPA/Hibernate. Des évolutions possibles incluent l'ajout de tests automatisés, la gestion d'images (retirée ici), et une API REST complémentaire.
+
+\appendix
+\section*{Annexes (emplacements pour diagrammes supplémentaires)}
+\begin{itemize}
+  \item \texttt{figures/usecases.pdf}
+  \item \texttt{figures/classes.pdf}
+  \item \texttt{figures/sequence-add-product.pdf}
+\end{itemize}
+
+\end{document}
+
+
